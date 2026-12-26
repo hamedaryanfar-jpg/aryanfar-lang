@@ -1,4 +1,5 @@
 bin/
 .af_build/
+.cache/
 *.db
 .DS_Store
