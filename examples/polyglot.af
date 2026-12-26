@@ -1,0 +1,21 @@
+// Aryanfar v0.3 — Polyglot Ecosystem Demo
+// Calls Native C (libz + libm), Python, and Node.js from ONE Aryanfar file!
+
+extern c "libz" fn zlibVersion() -> str
+extern c fn sqrt(x: f64) -> f64
+
+fn main() uses [io, py, js] {
+    print("=== Aryanfar v0.3 Polyglot Interop ===")
+
+    // 1. Native C / Rust / Zig ABI (Zero overhead)
+    print("Native C libz version:", zlibVersion())
+    print("Native C sqrt(256.0):", sqrt(256.0))
+
+    // 2. Python Ecosystem (pip / stdlib)
+    let py_res = py_eval("import statistics; print(statistics.mean([10, 20, 30, 40]))")
+    print("Python statistics.mean:", py_res)
+
+    // 3. Node.js / npm Ecosystem
+    let js_res = js_eval("const c = require('crypto'); console.log(c.createHash('sha256').update('aryanfar').digest('hex').slice(0, 16))")
+    print("Node.js crypto sha256:", js_res)
+}

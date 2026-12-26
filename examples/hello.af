@@ -1,0 +1,19 @@
+// Aryanfar v0.1 — Zero-GC Native Compute & Compile-Time Tensor Demo
+
+fn weighted_score() -> f64 {
+    let weights: tensor<f64, [4]> = [0.4, 0.3, 0.2, 0.1]
+    let metrics: tensor<f64, [4]> = [95.0, 88.0, 92.0, 100.0]
+    return dot(weights, metrics)
+}
+
+fn main() uses [io] {
+    print("=== Aryanfar Native Runtime (Zero GC) ===")
+    let score = weighted_score()
+    print("Fused Tensor Dot Score:", score)
+
+    let total = 0
+    for i in 1..11 {
+        total = total + i
+    }
+    print("Sum 1..10:", total)
+}

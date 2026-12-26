@@ -1,0 +1,22 @@
+// Aryanfar v0.2 — Native Apple Metal GPU + Zero-Config SQLite DB Test
+
+model Note {
+    id: i64
+    title: str
+    score: f64
+}
+
+fn main() uses [io, gpu, db] {
+    print("=== Aryanfar v0.2 Hardware & DB Test ===")
+    print("GPU Device:", gpu_name())
+
+    let w: tensor<f64, [4]> = [0.4, 0.3, 0.2, 0.1]
+    let x: tensor<f64, [4]> = [100.0, 90.0, 80.0, 70.0]
+    let s = dot_gpu(w, x)
+    print("GPU/Accelerate Dot Score:", s)
+
+    let id = Note.save(Note { id: 0, title: "Aryanfar v0.2 Run", score: s })
+    print("Saved to SQLite aryanfar.db -> Row ID:", id)
+    print("Total Notes in DB:", Note.count())
+    print("DB JSON:", Note.all_json())
+}

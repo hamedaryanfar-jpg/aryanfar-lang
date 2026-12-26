@@ -1,0 +1,76 @@
+// Aryanfar v1.0 — Pure Native 2-Layer Neural Network (MLP) Trained from Scratch!
+// Solves non-linear XOR using Forward Pass + Sigmoid + Backpropagation + Gradient Descent
+// + Compile-Time Checked 2D Matrix Multiplication (matmul) — Zero GC, ~35KB Native Binary!
+
+fn main() uses [io] {
+    print("=== Aryanfar v1.0 Native Neural Network ===")
+
+    // 1. Compile-time shape-checked 2D Matrix Multiplication: [2, 3] x [3, 2] -> [2, 2]
+    let a: tensor<f64, [2, 3]> = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    let b: tensor<f64, [3, 2]> = [7.0, 8.0, 9.0, 10.0, 11.0, 12.0]
+    let c = matmul(a, b)
+    print("2D MatMul [2,3]x[3,2] -> c[0,0]:", c[0], "c[1,1]:", c[3])
+
+    // 2. Train a 2-Layer Neural Network (2 inputs -> 2 hidden -> 1 output) on XOR
+    let xs_0: tensor<f64, [4]> = [0.0, 0.0, 1.0, 1.0]
+    let xs_1: tensor<f64, [4]> = [0.0, 1.0, 0.0, 1.0]
+    let ys:   tensor<f64, [4]> = [0.0, 1.0, 1.0, 0.0]
+
+    // Weights: hidden layer (2x2) + biases (2), output layer (2) + bias (1)
+    let w1: tensor<f64, [4]> = [0.8, -0.5, -0.7, 0.9]
+    let b1: tensor<f64, [2]> = [0.1, -0.1]
+    let w2: tensor<f64, [2]> = [0.6, -0.8]
+    let b2 = 0.05
+    let lr = 0.8
+
+    for epoch in 0..5000 {
+        let total_loss = 0.0
+        for s in 0..4 {
+            let x0 = xs_0[s]
+            let x1 = xs_1[s]
+            let target = ys[s]
+
+            // Forward pass
+            let h0 = sigmoid(w1[0] * x0 + w1[1] * x1 + b1[0])
+            let h1 = sigmoid(w1[2] * x0 + w1[3] * x1 + b1[1])
+            let out = sigmoid(w2[0] * h0 + w2[1] * h1 + b2)
+
+            let err = out - target
+            total_loss = total_loss + (err * err)
+
+            // Backpropagation
+            let d_out = err * out * (1.0 - out)
+            let d_h0 = d_out * w2[0] * h0 * (1.0 - h0)
+            let d_h1 = d_out * w2[1] * h1 * (1.0 - h1)
+
+            // Gradient Descent weight update
+            w2[0] = w2[0] - lr * d_out * h0
+            w2[1] = w2[1] - lr * d_out * h1
+            b2 = b2 - lr * d_out
+
+            w1[0] = w1[0] - lr * d_h0 * x0
+            w1[1] = w1[1] - lr * d_h0 * x1
+            b1[0] = b1[0] - lr * d_h0
+
+            w1[2] = w1[2] - lr * d_h1 * x0
+            w1[3] = w1[3] - lr * d_h1 * x1
+            b1[1] = b1[1] - lr * d_h1
+        }
+        if epoch == 0 {
+            print("Epoch 0    Loss:", total_loss)
+        }
+        if epoch == 4999 {
+            print("Epoch 4999 Loss:", total_loss)
+        }
+    }
+
+    print("--- Trained Predictions (XOR) ---")
+    for s in 0..4 {
+        let x0 = xs_0[s]
+        let x1 = xs_1[s]
+        let h0 = sigmoid(w1[0] * x0 + w1[1] * x1 + b1[0])
+        let h1 = sigmoid(w1[2] * x0 + w1[3] * x1 + b1[1])
+        let pred = sigmoid(w2[0] * h0 + w2[1] * h1 + b2)
+        print("Input:", x0, x1, "-> Predicted:", pred, "(Target:", ys[s], ")")
+    }
+}

@@ -1,0 +1,82 @@
+// Aryanfar v0.2 — Full-Stack AI Studio (Frontend + Backend + SQLite DB + Apple Metal GPU)
+// Compiles to a single standalone native binary!
+
+server {
+    port: 8080
+}
+
+schema AskRequest {
+    question: str
+}
+
+schema Answer {
+    summary: str
+    confidence: f64
+}
+
+model QueryLog {
+    id: i64
+    question: str
+    answer: str
+}
+
+agent Assistant {
+    model: "local://af-mini-int4"
+    system: "You are Aryanfar Assistant, an ultra-fast native engineering AI."
+    output: Answer
+}
+
+route GET "/api/gpu" -> str uses [gpu] {
+    let w: tensor<f64, [3]> = [0.5, 0.3, 0.2]
+    let m: tensor<f64, [3]> = [99.4, 98.1, 99.7]
+    let score = dot_gpu(w, m)
+    return "GPU: " + gpu_name() + " | Tensor Score: " + to_str(score)
+}
+
+route POST "/api/ask" (req: AskRequest) -> Answer uses [ai, db] {
+    let res = Assistant.run(req.question)
+    let row_id = QueryLog.save(QueryLog {
+        id: 0,
+        question: req.question,
+        answer: res.summary
+    })
+    return res
+}
+
+route GET "/api/history" -> str uses [db] {
+    return QueryLog.all_json()
+}
+
+page "/" {
+    title: "Aryanfar v0.2 — Full-Stack AI + GPU + DB"
+    state question: str = ""
+    state reply: str = "Ask anything — responses are saved automatically to SQLite (aryanfar.db)!"
+    state gpu_info: str = "Click 'Check GPU' to query Apple Metal + Accelerate."
+    state history: str = "Click 'Load History' to read saved rows from SQLite."
+
+    layout column {
+        badge "Aryanfar v0.2 • Zero-GC Native • Metal GPU • Embedded SQLite"
+        heading "Aryanfar Full-Stack AI Studio"
+        text "Frontend UI + Backend API + AI Agent + SQLite DB + GPU Tensors — all in 1 simple file."
+
+        input bind: question placeholder: "Ask the Aryanfar AI agent..."
+        layout row {
+            button "Ask Agent (AI + DB)" on_click: POST "/api/ask" body: { question: question } -> reply
+            button "Check GPU" on_click: GET "/api/gpu" -> gpu_info
+            button "Load DB History" on_click: GET "/api/history" -> history
+        }
+
+        card {
+            badge "AI Agent Response"
+            text reply
+        }
+        card {
+            badge "Hardware Acceleration (Metal / Accelerate)"
+            text gpu_info
+        }
+        card {
+            badge "Embedded SQLite History (aryanfar.db)"
+            text history
+        }
+    }
+}

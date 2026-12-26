@@ -1,0 +1,16 @@
+// Intentional errors to demonstrate Aryanfar's AI-Agent JSON diagnostics:
+// 1. Tensor shape mismatch caught at compile time (dot of [3] vs [2])
+// 2. Missing effect capability (calling Agent.run without `uses [ai]`)
+
+agent Helper {
+    model: "local://af-mini"
+    system: "Helper"
+    output: str
+}
+
+fn broken() -> str {
+    let a: tensor<f64, [3]> = [1.0, 2.0, 3.0]
+    let b: tensor<f64, [2]> = [4.0, 5.0]
+    let d = dot(a, b)
+    return Helper.run("hello")
+}

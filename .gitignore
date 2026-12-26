@@ -1,0 +1,4 @@
+bin/
+.af_build/
+*.db
+.DS_Store

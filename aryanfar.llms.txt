@@ -1,0 +1,85 @@
+# Aryanfar v1.0 — LLM & Coding Agent Reference (aryanfar.llms.txt)
+# Created by Hemed Aryanfar (2026-12-25)
+# Drop this file into any LLM or coding agent context to write bug-free Aryanfar apps.
+
+## What is Aryanfar?
+A zero-GC, single-file, full-stack, AI-native language that compiles to a standalone native binary (~68KB) with embedded HTTP server, reactive frontend UI, SQLite DB, and Apple Metal/Accelerate GPU tensors.
+
+## CLI Workflow for Agents
+1. Write `<file>.af`
+2. Verify with machine-readable JSON diagnostics:
+   `aryanfar check <file>.af --json`
+   Fix every diagnostic using its exact `line`, `col`, `code`, and `hint`.
+3. Inspect structure if needed: `aryanfar ast <file>.af`
+4. Compile & run: `aryanfar build <file>.af -o app` or `aryanfar run <file>.af`
+
+## Types
+- Primitives: `i64`, `f64`, `str`, `bool`, `void`
+- Compile-time sized tensors: `tensor<f64, [N]>` (1D) and `tensor<f64, [R, C]>` (2D)
+- Multi-file modules: `import "./other.af"`
+- Custom: `schema Name { ... }` or `model Name { ... }`
+
+## Capability / Effect System (MANDATORY)
+Functions and routes are pure by default. Declare side effects with `uses [...]`:
+- `io`: required for `print(...)`
+- `ai`: required for `AgentName.run(prompt)`
+- `db`: required for `ModelName.save(...)`, `ModelName.count()`, `ModelName.all_json()`
+- `gpu`: required for `dot_gpu(a, b)`, `gpu_name()`
+- `py`: required for `py_eval(code)` (Python / pip packages)
+- `js`: required for `js_eval(code)` (Node.js / npm packages)
+Calling a function that has `uses [X]` requires the caller to also declare `uses [X]`.
+
+## Top-Level Declarations (Only these 6 exist)
+1. `server { port: 8080 }`
+2. `schema Name { field: Type }` — shared JSON + LLM structured output type
+3. `model Name { id: i64, field: Type }` — persistent SQLite table (`aryanfar.db`). Methods: `.save(Name { ... }) -> i64`, `.count() -> i64`, `.all_json() -> str`
+4. `agent Name { model: "local://af-mini", system: "...", output: SchemaOrStr }` — call via `Name.run(prompt)`
+5. `fn name(a: Type) -> RetType uses [...] { ... }`
+6. `route GET|POST "/path" [(req: Schema)] -> RetType uses [...] { ... }`
+7. `page "/" { title: "...", state x: str = "", layout column|row { badge "...", heading "...", text x, input bind: x placeholder: "...", button "Go" on_click: POST "/api/x" body: { k: x } -> out, card { ... } } }`
+
+## Built-in Functions
+- `print(a, b, ...)` (needs `uses [io]`)
+- `dot(a, b)` — fused CPU SIMD dot product (compile-time shape checked: `[N]` must match `[N]`)
+- `matmul(a, b)` — 2D matrix multiplication (compile-time shape checked: `[M, K] x [K, N] -> [M, N]`)
+- `relu(x)`, `sigmoid(x)`, `tanh(x)`, `exp(x)` — native neural network activations
+- Mutable tensor indexing: `w[i] = w[i] - lr * grad` for native Backpropagation / Gradient Descent
+- `dot_gpu(a, b)` — Apple Metal / Accelerate GPU dot product (needs `uses [gpu]`, shape checked)
+- `gpu_name() -> str` (needs `uses [gpu]`)
+- `sum(t)` — tensor sum
+- `to_str(x) -> str` — convert number/bool to string
+- `extern c ["lib"] fn name(a: Type) -> RetType` — zero-overhead native C / Rust / Zig / Go FFI
+- `py_eval(code: str) -> str` (needs `uses [py]`)
+- `js_eval(code: str) -> str` (needs `uses [js]`)
+
+## Complete 1-File Example
+```aryanfar
+server { port: 8080 }
+schema AskReq { question: str }
+schema Answer { summary: str, confidence: f64 }
+model Log { id: i64, question: str, answer: str }
+
+agent Bot {
+    model: "local://af-mini"
+    system: "Concise assistant."
+    output: Answer
+}
+
+route POST "/api/ask" (req: AskReq) -> Answer uses [ai, db] {
+    let ans = Bot.run(req.question)
+    let id = Log.save(Log { id: 0, question: req.question, answer: ans.summary })
+    return ans
+}
+
+page "/" {
+    title: "Aryanfar App"
+    state q: str = ""
+    state out: str = "Ready."
+    layout column {
+        heading "Aryanfar AI"
+        input bind: q placeholder: "Ask..."
+        button "Send" on_click: POST "/api/ask" body: { question: q } -> out
+        card { text out }
+    }
+}
+```

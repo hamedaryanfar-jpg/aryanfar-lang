@@ -1,0 +1,7 @@
+[
+  {
+    "directory": "/Users/hami/iCloud Drive (Archive)/PROJECTS/aryanfar-lang",
+    "command": "clang++ -std=c++20 -O3 -Wall -Wextra -Wno-unused-parameter -Isrc src/main.cpp -o bin/aryanfar",
+    "file": "src/main.cpp"
+  }
+]

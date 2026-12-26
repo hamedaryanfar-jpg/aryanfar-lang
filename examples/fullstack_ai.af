@@ -1,0 +1,53 @@
+// Aryanfar v0.1 — Full-Stack Web App + AI Agent + Tensor Engine in ONE file!
+// Compiles to a single standalone native binary (< 100KB, zero GC, zero npm).
+
+server {
+    port: 8080
+}
+
+schema AskRequest {
+    question: str
+}
+
+schema Answer {
+    summary: str
+    confidence: f64
+}
+
+agent Assistant {
+    model: "local://af-mini-int4"
+    system: "You are Aryanfar Assistant, an ultra-fast native engineering AI."
+    output: Answer
+}
+
+fn model_health_score() -> f64 {
+    let weights: tensor<f64, [3]> = [0.5, 0.3, 0.2]
+    let stats: tensor<f64, [3]> = [99.2, 97.5, 98.8]
+    return dot(weights, stats)
+}
+
+route GET "/api/health" -> f64 {
+    return model_health_score()
+}
+
+route POST "/api/ask" (req: AskRequest) -> Answer uses [ai] {
+    return Assistant.run(req.question)
+}
+
+page "/" {
+    title: "Aryanfar AI Studio"
+    state question: str = ""
+    state reply: str = "Ask anything to test the native Aryanfar Full-Stack + AI Agent runtime..."
+
+    layout column {
+        badge "Aryanfar v0.1 • Single Native Binary • Zero GC"
+        heading "Aryanfar Full-Stack AI Studio"
+        text "Frontend UI, Backend API, Tensor Math & AI Agent — all compiled from 1 simple file."
+        input bind: question placeholder: "Ask the Aryanfar agent anything..."
+        button "Ask Agent" on_click: POST "/api/ask" body: { question: question } -> reply
+        card {
+            badge "Agent Response"
+            text reply
+        }
+    }
+}
